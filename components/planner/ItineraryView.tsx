@@ -14,8 +14,21 @@ import ExportPreview from './ExportPreview';
 import RevisionDialog from './RevisionDialog';
 import TripRoute from './TripRoute';
 
-function travelTime({ durationMinutes, bufferMinutes }: Item) {
-  return durationMinutes === null ? 'Time to confirm' : `Allow ~${durationMinutes} min${bufferMinutes ? ` + ${bufferMinutes} min buffer` : ''}`;
+function formatDuration(minutes: number) {
+  const rounded = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(rounded / 60);
+  const remaining = rounded % 60;
+  const hourLabel = hours ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : '';
+  return [hourLabel, remaining ? `${remaining} min` : ''].filter(Boolean).join(' ');
+}
+
+function durationLabel({ kind, durationMinutes, bufferMinutes }: Item) {
+  const transport = kind === 'transport';
+  if (durationMinutes === null) return transport ? 'Travel time to confirm' : 'Visit duration to confirm';
+
+  const label = transport ? 'Estimated travel time' : 'Suggested visit';
+  const buffer = bufferMinutes > 0 ? ` + ${formatDuration(bufferMinutes)} buffer` : '';
+  return `${label} · ${formatDuration(durationMinutes)}${buffer}`;
 }
 
 function CostLabel({ cost, currency, basis }: { cost: Cost; currency: string; basis: string }) {
@@ -144,7 +157,7 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
                   {item.kind === 'transport' && <p className="journal-transfer">{readCitations(item.from).text} → {readCitations(item.to).text}</p>}
                   <p>{description.text}</p>
                   <div className="journal-item-meta">
-                    <span><Clock3 size={15} aria-hidden="true" />{travelTime(item)}</span>
+                    <span><Clock3 size={15} aria-hidden="true" />{durationLabel(item)}</span>
                     <CostLabel cost={item.cost} currency={p.currency} basis={basis.text} />
                   </div>
                 </div>
@@ -225,7 +238,7 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
                   <span className="journal-chapter-transfer-icon"><ArrowDown size={18} aria-hidden="true" /></span>
                   <div>
                     <strong>{previousStay.place === stay.place ? `Change of stay in ${stay.place}` : `${previousStay.place} → ${stay.place}`}</strong>
-                    {transfer && <small>{readCitations(transfer.title).text} · {transfer.sourceIds.length ? travelTime(transfer) : 'Time to confirm'}</small>}
+                    {transfer && <small>{readCitations(transfer.title).text} · {transfer.sourceIds.length ? durationLabel(transfer) : 'Travel time to confirm'}</small>}
                   </div>
                   <a href={`#journal-day-${first.number}`} onClick={() => openDay(first.number)}>See Day {first.number}</a>
                 </div>}
