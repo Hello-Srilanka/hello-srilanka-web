@@ -1,11 +1,13 @@
 'use client';
 
 import { Fragment, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUpRight, Download, ChevronDown, BedDouble, Clock3, Car, Map as RouteMapIcon, MapPin, Sun, Moon, Sunset, Compass, Wallet, Pencil } from 'lucide-react';
 import { dateLabel, dayDate, defaults, travellers, tripDates, money, groupBudget, type Itinerary, type Day, type Item, type Cost } from '@/lib/planner/model';
 import { readCitations } from '@/lib/planner/citations';
+import { arrivalPhotosByDay } from '@/lib/planner/destination-photos';
 import { directChapterTransfer, itineraryChapters, itineraryRoute } from '@/lib/planner/trip-route';
 import type { ExportSelection } from '@/lib/planner/export';
 import ExportPreview from './ExportPreview';
@@ -65,6 +67,7 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
   const p = t.preferences;
   const allOpen = expanded.length === t.days.length;
   const stops = t.days.map(day => readCitations(day.destination).text);
+  const photosByDay = arrivalPhotosByDay(t.days);
   const destinations = stops.filter((destination, index) => index === 0 || destination !== stops[index - 1]);
   const chapters = itineraryChapters(t.days);
   const nights = t.days.filter(day => day.overnight).length;
@@ -88,11 +91,12 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
     const open = expanded.includes(day.number);
     const date = dayDate(p, day.number - 1);
     const destination = readCitations(day.destination).text;
+    const arrivalPhoto = photosByDay.get(day.number)?.[0];
     const end = readCitations(day.endLocation).text;
     const start = readCitations(day.startLocation).text;
     const highlights = readCitations(day.highlights);
     const departure = !day.overnight && (t.days.length > 1 || destination === end);
-    const metadata = [date ? dateLabel(date) : '', departure && destination === end ? '' : destination].filter(Boolean).join(' · ');
+    const metadata = [date ? dateLabel(date) : '', departure && destination === end && !arrivalPhoto ? '' : destination].filter(Boolean).join(' · ');
     const stay = day.stay;
     const stayDescription = readCitations(stay?.description ?? '');
     const stayBasis = readCitations(stay?.cost.basis ?? '');
@@ -110,6 +114,7 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
             {departure && <span className="journal-day-highlight">{highlights.text}</span>}
           </span>
           <ChevronDown size={20} aria-hidden="true" />
+          {!open && arrivalPhoto && <Image className="journal-arrival-art" src={arrivalPhoto.src} alt="" width={630} height={1120} unoptimized />}
         </button>
       </h3>
       <div id={`day-${day.number}`} className="journal-day-body" hidden={!open}>
@@ -120,6 +125,12 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
             <button id={`download-day-${day.number}`} type="button" onClick={() => openExport(day.number, `download-day-${day.number}`)}><Download size={15} aria-hidden="true" /> Save this day</button>
           </div>
         </div>
+        <div className="journal-day-spread">
+          {open && arrivalPhoto && <figure className="journal-district-spread">
+            <Image src={arrivalPhoto.src} alt="" width={630} height={1120} unoptimized />
+            <figcaption>{arrivalPhoto.district} District scrapbook</figcaption>
+          </figure>}
+          <div className="journal-day-schedule">
         <ol className="journal-timeline">{day.items.map((item, itemIndex) => {
           const Icon = item.kind === 'transport' ? Car : item.period === 'Evening' ? Moon : item.period === 'Afternoon' ? Sunset : Sun;
           const itemTitle = readCitations(item.title);
@@ -151,6 +162,8 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
           <Compass size={20} aria-hidden="true" />
           <span><strong>Depart from {end}</strong><small>Confirm your transfer and departure details.</small></span>
         </div>}
+          </div>
+        </div>
       </div>
     </section>;
   }
@@ -173,7 +186,9 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
             : <Link href={`/account/itineraries/${t.revision.originalId}`}>View previous version</Link>}</p>}
           {newer && <p className="journal-revision-version"><button type="button" onClick={() => showVersion(newer)}>View newer revision</button></p>}
         </div>
-        {hasRoute && <TripRoute stops={routeStops} compact />}
+        <div className="journal-cover-photo">
+          <Image src="/images/hero-train.webp" alt="" fill sizes="(max-width: 700px) 90vw, 505px" />
+        </div>
       </div>
       <div className="journal-cover-actions">
         {hasRoute && <button type="button" className="journal-download" aria-controls="journal-route-panel" aria-expanded={routeOpen} onClick={() => setRouteOpen(open => !open)}><RouteMapIcon size={16} aria-hidden="true" /> {routeOpen ? 'Hide route' : 'View route'}</button>}
@@ -191,11 +206,13 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
         <h2 id="journal-itinerary-heading">Day-by-day itinerary</h2>
         <a className="plan-text" href="#journal-details">Costs &amp; trip details</a>
       </div>
-      <nav className="journal-day-nav" aria-label="Jump to an itinerary day">
-        {t.days.map((day, index) => <a key={day.number} href={`#journal-day-${day.number}`} aria-current={activeDay === day.number ? 'location' : undefined} onClick={() => openDay(day.number)}>
-          <span>Day {day.number}</span>{destinations.length > 1 && <strong>{!day.overnight && stops[index] === readCitations(day.endLocation).text ? 'Departure' : stops[index]}</strong>}
-        </a>)}
-      </nav>
+      <div className="journal-itinerary-layout">
+        <nav className="journal-day-nav" aria-label="Jump to an itinerary day">
+          {t.days.map((day, index) => <a key={day.number} href={`#journal-day-${day.number}`} aria-current={activeDay === day.number ? 'location' : undefined} onClick={() => openDay(day.number)}>
+            <span>Day {day.number}</span>{destinations.length > 1 && <strong>{!day.overnight && stops[index] === readCitations(day.endLocation).text ? 'Departure' : stops[index]}</strong>}
+          </a>)}
+        </nav>
+        <div className="journal-agenda">
       <div className="journal-days">
         {chapters.map(({ days, stay }, index) => {
           const first = days[0];
@@ -216,7 +233,10 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
           </Fragment>;
         })}
       </div>
+      {photosByDay.size > 0 && <a className="journal-photo-credits" href="/images/district-collages/credits.html" target="_blank" rel="noreferrer">Destination photo credits</a>}
       {t.days.length > 1 && <button type="button" className="plan-text journal-expand" onClick={() => setExpanded(allOpen ? [] : t.days.map(day => day.number))}>{allOpen ? 'Collapse all days' : 'Expand all days'}<ChevronDown size={16} aria-hidden="true" /></button>}
+        </div>
+      </div>
     </section>
 
     <section className="journal-details" id="journal-details" aria-labelledby="journal-details-heading" tabIndex={-1}>

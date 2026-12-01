@@ -7,12 +7,40 @@ const ts = require('typescript');
 require.extensions['.ts'] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
 const { defaults, dayCount, dayDate, validatePreferences, readPreferences, groupBudget, itineraryRequestPreferences } = require('../lib/planner/model.ts');
 const { sampleDraft } = require('../lib/planner/sample.ts');
+const { arrivalPhotosByDay, destinationPhotos } = require('../lib/planner/destination-photos.ts');
 const { finalize } = require('../lib/planner/validation.ts');
 const { itineraryRoute, itineraryChapters, directChapterTransfer, tripMapFrame, tripMapLegs, tripMapPoint } = require('../lib/planner/trip-route.ts');
 const { coastlineRings } = require('../lib/experience-map/geography.ts');
 const p = { ...defaults, undecided: true, interests: ['Nature', 'Food'] };
 const source = { id: 's1', title: 'Provider', url: 'https://example.com/travel', retrievedAt: new Date().toISOString() };
 const finish = (draft, prefs = p, sources = [], mode = 'sample') => finalize(draft, prefs, sources, 'test-id', mode);
+test('itinerary photos match landmarks and airport aliases to their district', () => {
+  assert.deepEqual(destinationPhotos('Sigiriya Rock Fortress [s1]'), [
+    { district: 'Matale', src: '/images/district-scrapbooks/matale.webp' },
+  ]);
+  assert.equal(destinationPhotos('Galle Face Green')[0].district, 'Colombo');
+  assert.equal(destinationPhotos('Colombo International Airport (CMB)')[0].district, 'Gampaha');
+});
+
+test('itinerary photos preserve distinct districts in route order and omit unknown locations', () => {
+  assert.deepEqual(destinationPhotos('Ella, Badulla → Horton Plains and Galle Fort').map(({ district }) => district),
+    ['Badulla', 'Nuwara Eliya', 'Galle']);
+  assert.deepEqual(destinationPhotos('Unmapped guesthouse'), []);
+});
+
+test('district collages appear only on the first arrival in each district', () => {
+  const days = ['Unmapped guesthouse', 'Sigiriya', 'Dambulla', 'Dambulla → Kandy and Ella', 'Sigiriya', 'Colombo Airport']
+    .map((destination, index) => ({
+      number: index + 1, destination, overnight: index < 5 ? destination : null,
+      items: [{ kind: index < 5 ? 'activity' : 'transport' }],
+    }));
+  assert.deepEqual([...arrivalPhotosByDay(days)].map(([day, photos]) => [day, photos.map(({ district }) => district)]), [
+    [2, ['Matale']],
+    [4, ['Kandy', 'Badulla']],
+  ]);
+  assert.equal(arrivalPhotosByDay([{ number: 1, destination: 'Negombo', overnight: null, items: [] }]).size, 1);
+});
+
 test('trip map keeps the full coastline in view even for a short route', () => {
   const airport = tripMapPoint(7.1808, 79.8841);
   const colombo = tripMapPoint(6.93548, 79.84868);
