@@ -212,7 +212,7 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
  .journal-day-actions{justify-content:flex-start;gap:0 12px}
  .journal-stop{gap:8px}
  .journal-stop-icon{width:27px;height:27px}
- .journal-stop-icon svg{width:14px;height:14px}
+ .journal-stop-icon svg{width:16px;height:16px}
  .journal-stop::before{left:13px;top:28px}
  .journal-stay,.journal-departure{margin-left:35px}
  .journal-departure{padding:12px}

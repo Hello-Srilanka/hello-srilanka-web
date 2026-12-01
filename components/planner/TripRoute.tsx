@@ -1,5 +1,5 @@
+import { FlagIcon } from '@phosphor-icons/react/dist/csr/Flag';
 import { useState } from 'react';
-import { Flag } from 'lucide-react';
 import type { Point } from '@/lib/experience-map/geography';
 import { tripMapFrame, tripMapLegs, type itineraryRoute } from '@/lib/planner/trip-route';
 import SriLankaMap from './SriLankaMap';
@@ -69,7 +69,7 @@ export default function TripRoute({ stops, compact = false }: { stops: Stops; co
       <circle className="journal-route-anchor" cx={anchor.x} cy={anchor.y} r={frame.width * 0.004} />
       {compact && <g className="journal-cover-flag" transform={`translate(${position.x} ${position.y})`}>
         <circle r={badgeRadius} data-endpoint={id === 'A' || id === 'D'} />
-        <Flag x={-flagSize / 2} y={-flagSize / 2} size={flagSize} />
+        <FlagIcon x={-flagSize / 2} y={-flagSize / 2} size={flagSize} />
       </g>}
     </g>)}
   </SriLankaMap>;
@@ -86,7 +86,7 @@ export default function TripRoute({ stops, compact = false }: { stops: Stops; co
           return <button type="button" key={id} className="journal-route-pin" data-endpoint={id === 'A' || id === 'D'} aria-label={label} aria-pressed={selected === id}
             style={{ left: `${(position.x - frame.x) / frame.width * 100}%`, top: `${(position.y - frame.y) / frame.height * 100}%` }}
             onClick={() => setSelected(current => current === id ? null : id)}>
-            <span aria-hidden="true"><Flag size={15} /></span>
+            <span aria-hidden="true"><FlagIcon size={15} /></span>
           </button>;
         })}
       </div>
