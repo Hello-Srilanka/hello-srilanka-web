@@ -58,6 +58,8 @@ BIA uses the requested 7.1808 N, 79.8841 E, consistent with the Katunayake airpo
 
 Highlands use a symbolic low-poly elevation function; heights are not measured topography. The WebGL mesh and marker projection share that height function. Crowded markers move only for hit-target separation; leader lines connect them to their geographic anchors.
 
+The journal cover and route map share `public/images/map/journal-terrain.webp`, a shaded relief rendered from zoom 8 [Mapzen Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/) retrieved on 2026-11-26. SRTM elevation data courtesy of the U.S. Geological Survey. The 600 × 1034 asset was reprojected to a linear longitude and latitude grid (79.6°E–81.95°E, 5.87°N–9.88°N) and coloured for the journal. The map clips it to the Natural Earth coastline. Colours are illustrative and the asset is served locally.
+
 ## Existing images
 
 Cards reuse locally licensed site images; see `public/images/CREDITS.md`. They load only when a card is opened. No new photographs or GLB assets were added.

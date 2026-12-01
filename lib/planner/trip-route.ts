@@ -1,10 +1,11 @@
 import { airport, destinations } from '../experience-map/destinations';
-import { geoToMapPosition } from '../experience-map/geography';
+import { coastlineRings, geoToMapPosition, type Point } from '../experience-map/geography';
 import { readCitations } from './citations';
 import type { Day, Itinerary } from './model';
 
 type Location = { name: string; lat: number; lng: number };
 type Visit = { name: string; days: Day[] };
+type Chapter = { days: Day[]; stay: { overnight: string; hotel: string; place: string } | null };
 
 function locationKey(name: string) {
   return name.trim().toLowerCase().replace(/,\s*sri lanka$/, '').replace(/\s+/g, ' ');
@@ -35,9 +36,80 @@ function hotelArea({ name, days }: Visit) {
   if (days.length > 1 && firstArea && areas.every(place => place === firstArea)) return firstArea;
 }
 
+export function itineraryChapters(days: Day[]) {
+  const chapters: Chapter[] = [];
+  for (const day of days) {
+    const overnight = day.overnight ? readCitations(day.overnight).text.trim() : '';
+    const hotel = day.stay ? readCitations(day.stay.name).text.trim() : '';
+    const previous = chapters.at(-1);
+    if (overnight && previous?.stay && locationKey(previous.stay.overnight) === locationKey(overnight) &&
+      locationKey(previous.stay.hotel) === locationKey(hotel)) {
+      previous.days.push(day);
+    } else {
+      chapters.push({ days: [day], stay: overnight ? { overnight, hotel, place: overnight } : null });
+    }
+  }
+  for (const { stay, days: nights } of chapters) {
+    if (!stay) continue;
+    const place = locations.get(locationKey(stay.overnight)) ?? hotelArea({ name: stay.overnight, days: nights });
+    if (place) stay.place = place.name;
+    if (locationKey(stay.hotel) === locationKey(stay.place)) stay.hotel = '';
+  }
+  return chapters;
+}
+
+export function directChapterTransfer(day: Day) {
+  const from = locationKey(readCitations(day.startLocation).text);
+  const to = day.overnight && locationKey(readCitations(day.overnight).text);
+  if (!to || from === to) return undefined;
+  return day.items.find(item => item.kind === 'transport' && locationKey(readCitations(item.from).text) === from && locationKey(readCitations(item.to).text) === to);
+}
+
 export function tripMapPoint(lat: number, lng: number) {
   const { x, y } = geoToMapPosition(lat, lng);
   return { x: Math.round((160 + x * 0.38) * 10) / 10, y: Math.round((124 - y * 0.38) * 10) / 10 };
+}
+
+const coastPoints = coastlineRings.flatMap(ring => ring.map(([lng, lat]) => tripMapPoint(lat, lng)));
+
+export function tripMapFrame(points: Point[]) {
+  const anchors = [...coastPoints, ...points];
+  const minX = Math.min(...anchors.map(point => point.x));
+  const maxX = Math.max(...anchors.map(point => point.x));
+  const minY = Math.min(...anchors.map(point => point.y));
+  const maxY = Math.max(...anchors.map(point => point.y));
+  const ratio = 1.05;
+  const width = Math.max(maxX - minX + 48, (maxY - minY + 36) * ratio);
+  const height = width / ratio;
+  return { x: (minX + maxX - width) / 2, y: (minY + maxY - height) / 2, width, height };
+}
+
+export function tripMapLegs(stops: { marker: string; point: Point | null }[]) {
+  return stops.slice(1).flatMap((stop, index) => {
+    const previous = stops[index];
+    const from = previous.point;
+    const to = stop.point;
+    if (!from || !to) return [];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0) return [];
+
+    const direction = { x: dx / distance, y: dy / distance };
+    const bend = Math.min(27, Math.max(Math.min(12, distance * 0.7), distance * 0.23));
+    // The perpendicular flips on a return leg, so it remains visible alongside the outbound leg.
+    const offset = { x: -direction.y * bend, y: direction.x * bend };
+    const firstControl = { x: from.x + dx * 0.3 + offset.x, y: from.y + dy * 0.3 + offset.y };
+    const lastControl = { x: to.x - dx * 0.3 + offset.x, y: to.y - dy * 0.3 + offset.y };
+    const midpoint = { x: (from.x + to.x) / 2 + offset.x * 0.75, y: (from.y + to.y) / 2 + offset.y * 0.75 };
+    return [{
+      from: previous.marker,
+      to: stop.marker,
+      path: `M${from.x},${from.y}C${firstControl.x},${firstControl.y} ${lastControl.x},${lastControl.y} ${to.x},${to.y}`,
+      midpoint,
+      direction,
+    }];
+  });
 }
 
 export function itineraryRoute({ days }: Pick<Itinerary, 'days'>) {
@@ -77,6 +149,7 @@ export function itineraryRoute({ days }: Pick<Itinerary, 'days'>) {
   ].map(stop => {
     const area = 'area' in stop ? stop.area : undefined;
     const place = locations.get(locationKey(stop.name)) ?? area;
-    return { name: stop.name, marker: stop.marker, detail: stop.detail, mapArea: area?.name, point: place ? tripMapPoint(place.lat, place.lng) : null };
+    return { name: stop.name, marker: stop.marker, detail: stop.detail,
+      mapArea: area?.name, point: place ? tripMapPoint(place.lat, place.lng) : null };
   });
 }

@@ -8,10 +8,58 @@ require.extensions['.ts'] = (mod, filename) => mod._compile(ts.transpileModule(f
 const { defaults, dayCount, dayDate, validatePreferences, readPreferences, groupBudget, itineraryRequestPreferences } = require('../lib/planner/model.ts');
 const { sampleDraft } = require('../lib/planner/sample.ts');
 const { finalize } = require('../lib/planner/validation.ts');
-const { itineraryRoute } = require('../lib/planner/trip-route.ts');
+const { itineraryRoute, itineraryChapters, directChapterTransfer, tripMapFrame, tripMapLegs, tripMapPoint } = require('../lib/planner/trip-route.ts');
+const { coastlineRings } = require('../lib/experience-map/geography.ts');
 const p = { ...defaults, undecided: true, interests: ['Nature', 'Food'] };
 const source = { id: 's1', title: 'Provider', url: 'https://example.com/travel', retrievedAt: new Date().toISOString() };
 const finish = (draft, prefs = p, sources = [], mode = 'sample') => finalize(draft, prefs, sources, 'test-id', mode);
+test('trip map keeps the full coastline in view even for a short route', () => {
+  const airport = tripMapPoint(7.1808, 79.8841);
+  const colombo = tripMapPoint(6.93548, 79.84868);
+  const jaffna = tripMapPoint(9.66845, 80.00742);
+  const frame = tripMapFrame([airport, colombo]);
+  assert.deepEqual(frame, tripMapFrame([airport, colombo, jaffna]));
+  const coast = coastlineRings.flatMap(ring => ring.map(([lng, lat]) => tripMapPoint(lat, lng)));
+  for (const point of [...coast, airport, colombo, jaffna]) {
+    assert.ok(point.x > frame.x && point.x < frame.x + frame.width);
+    assert.ok(point.y > frame.y && point.y < frame.y + frame.height);
+  }
+});
+test('trip map draws separate curved legs in each direction without bridging missing points', () => {
+  const airport = { x: 100, y: 155 };
+  const city = { x: 98, y: 171 };
+  const roundTrip = [{ marker: 'A', point: airport }, { marker: '1', point: city }, { marker: 'D', point: airport }];
+  const legs = tripMapLegs(roundTrip);
+  assert.deepEqual(legs.map(leg => [leg.from, leg.to]), [['A', '1'], ['1', 'D']]);
+  assert.ok(legs.every(leg => leg.path.includes('C')));
+  assert.ok(legs[0].midpoint.x < 99 && legs[1].midpoint.x > 99);
+  assert.ok(legs[0].direction.y > 0 && legs[1].direction.y < 0);
+  assert.deepEqual(tripMapLegs([roundTrip[0], { marker: '1', point: null }, roundTrip[2]]), []);
+});
+test('journal chapters group consecutive nights at the same hotel and leave departure separate', () => {
+  const { days } = sampleDraft(p);
+  const stays = ['Colombo Hotel', 'Colombo Hotel [s1]', 'Second Hotel', 'Ella Hotel', 'Colombo Hotel', 'Colombo Hotel'];
+  days.slice(0, -1).forEach((day, index) => {
+    day.overnight = index === 3 ? 'Ella' : 'Colombo';
+    day.stay.name = stays[index];
+  });
+  const chapters = itineraryChapters(days);
+  assert.deepEqual(chapters.map(({ stay, days: nights }) => [stay?.place, stay?.hotel, nights.map(day => day.number)]), [
+    ['Colombo', 'Colombo Hotel', [1, 2]], ['Colombo', 'Second Hotel', [3]], ['Ella', 'Ella Hotel', [4]],
+    ['Colombo', 'Colombo Hotel', [5, 6]], [undefined, undefined, [7]],
+  ]);
+  const namedHotel = { ...days[0], destination: 'Colombo', overnight: 'Colombo Hotel' };
+  assert.equal(itineraryChapters([namedHotel])[0].stay.place, 'Colombo');
+  assert.equal(itineraryChapters(sampleDraft({ ...p, duration: 1 }).days)[0].stay, null);
+});
+test('chapter transfer summaries use the direct base-to-base leg', () => {
+  const transferDay = sampleDraft(p).days[2];
+  const direct = directChapterTransfer(transferDay);
+  assert.ok(direct);
+  assert.equal(direct.from, transferDay.startLocation);
+  assert.equal(direct.to, transferDay.overnight);
+  assert.equal(directChapterTransfer({ ...transferDay, items: [{ ...direct, to: 'Dambulla' }, { ...direct, from: 'Dambulla' }] }), undefined);
+});
 test('trip route groups consecutive nights and preserves return visits and unmapped stops', () => {
   const { days } = sampleDraft(p);
   const bases = ['Kandy [s1]', 'Kandy, Sri Lanka', 'Sinharagama', 'Kandy', 'Ella', 'Ella'];

@@ -2,6 +2,13 @@
 
 All source pages declare free use under their platform license. All 12 selected photographs downloaded and visually inspected. Attribution appreciated, not required by these copyright licenses. Do not imply photographer or pictured-person endorsement. Omit elephant-forest.jpg (rejected: captive elephant visible chain). Alternate elephant-lake-film.jpg is wild Udawalawe scenery but subject small; not in the selected 12.
 
+## Island Journal cover · Colombo skyline
+
+- Files: `colombo-skyline-*.webp`, resized from the original photograph
+- Photographer: T Chamika
+- Source: https://commons.wikimedia.org/wiki/File:Colombo_skyline_2024.jpg
+- License: https://creativecommons.org/publicdomain/zero/1.0/
+
 ## Hero: immersive Ella train journey
 
 - File: `hero-train-matt-dany.jpg` (2000 × 1333)
