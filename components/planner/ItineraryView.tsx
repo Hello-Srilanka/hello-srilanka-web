@@ -131,37 +131,37 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
             <figcaption>{arrivalPhoto.district} District scrapbook</figcaption>
           </figure>}
           <div className="journal-day-schedule">
-        <ol className="journal-timeline">{day.items.map((item, itemIndex) => {
-          const Icon = item.kind === 'transport' ? Car : item.period === 'Evening' ? Moon : item.period === 'Afternoon' ? Sunset : Sun;
-          const itemTitle = readCitations(item.title);
-          const description = readCitations(item.description);
-          const basis = readCitations(item.cost.basis);
-          return <li className={`journal-stop ${item.kind}`} key={itemIndex}>
-            <span className="journal-stop-icon" aria-hidden="true"><Icon size={17} /></span>
-            <div className="journal-stop-card">
-              <p className="journal-stop-kind">{item.period} · {item.kind === 'transport' ? 'Transport' : 'Activity'}</p>
-              <h4 className="journal-stop-title">{itemTitle.text}</h4>
-              {item.kind === 'transport' && <p className="journal-transfer">{readCitations(item.from).text} → {readCitations(item.to).text}</p>}
-              <p>{description.text}</p>
-              <div className="journal-item-meta">
-                <span><Clock3 size={15} aria-hidden="true" />{travelTime(item)}</span>
-                <CostLabel cost={item.cost} currency={p.currency} basis={basis.text} />
+            <ol className="journal-timeline">{day.items.map((item, itemIndex) => {
+              const Icon = item.kind === 'transport' ? Car : item.period === 'Evening' ? Moon : item.period === 'Afternoon' ? Sunset : Sun;
+              const itemTitle = readCitations(item.title);
+              const description = readCitations(item.description);
+              const basis = readCitations(item.cost.basis);
+              return <li className={`journal-stop ${item.kind}`} key={itemIndex}>
+                <span className="journal-stop-icon" aria-hidden="true"><Icon size={17} /></span>
+                <div className="journal-stop-card">
+                  <p className="journal-stop-kind">{item.period} · {item.kind === 'transport' ? 'Transport' : 'Activity'}</p>
+                  <h4 className="journal-stop-title">{itemTitle.text}</h4>
+                  {item.kind === 'transport' && <p className="journal-transfer">{readCitations(item.from).text} → {readCitations(item.to).text}</p>}
+                  <p>{description.text}</p>
+                  <div className="journal-item-meta">
+                    <span><Clock3 size={15} aria-hidden="true" />{travelTime(item)}</span>
+                    <CostLabel cost={item.cost} currency={p.currency} basis={basis.text} />
+                  </div>
+                </div>
+              </li>;
+            })}</ol>
+            {stay ? <details className="journal-stay">
+              <summary><BedDouble size={17} aria-hidden="true" /> Overnight details <ChevronDown size={16} aria-hidden="true" /></summary>
+              <div>
+                <p><strong>{readCitations(stay.name).text}</strong></p>
+                <p>{stayDescription.text}</p>
+                <CostLabel cost={stay.cost} currency={p.currency} basis={stayBasis.text} />
+                <small className="journal-stay-note">Confirm rooms and availability with the provider.</small>
               </div>
-            </div>
-          </li>;
-        })}</ol>
-        {stay ? <details className="journal-stay">
-          <summary><BedDouble size={17} aria-hidden="true" /> Overnight details <ChevronDown size={16} aria-hidden="true" /></summary>
-          <div>
-            <p><strong>{readCitations(stay.name).text}</strong></p>
-            <p>{stayDescription.text}</p>
-            <CostLabel cost={stay.cost} currency={p.currency} basis={stayBasis.text} />
-            <small className="journal-stay-note">Confirm rooms and availability with the provider.</small>
-          </div>
-        </details> : !day.overnight && <div className="journal-departure">
-          <Compass size={20} aria-hidden="true" />
-          <span><strong>Depart from {end}</strong><small>Confirm your transfer and departure details.</small></span>
-        </div>}
+            </details> : !day.overnight && <div className="journal-departure">
+              <Compass size={20} aria-hidden="true" />
+              <span><strong>Depart from {end}</strong><small>Confirm your transfer and departure details.</small></span>
+            </div>}
           </div>
         </div>
       </div>
@@ -213,28 +213,28 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
           </a>)}
         </nav>
         <div className="journal-agenda">
-      <div className="journal-days">
-        {chapters.map(({ days, stay }, index) => {
-          const first = days[0];
-          if (!stay) return renderDay(first);
-          const previousStay = chapters[index - 1]?.stay;
-          const transfer = previousStay ? directChapterTransfer(first) : undefined;
+          <div className="journal-days">
+            {chapters.map(({ days, stay }, index) => {
+              const first = days[0];
+              if (!stay) return renderDay(first);
+              const previousStay = chapters[index - 1]?.stay;
+              const transfer = previousStay ? directChapterTransfer(first) : undefined;
 
-          return <Fragment key={first.number}>
-            {previousStay && <div className="journal-chapter-transfer">
-              <span className="journal-chapter-transfer-icon"><ArrowDown size={18} aria-hidden="true" /></span>
-              <div>
-                <strong>{previousStay.place === stay.place ? `Change of stay in ${stay.place}` : `${previousStay.place} → ${stay.place}`}</strong>
-                {transfer && <small>{readCitations(transfer.title).text} · {transfer.sourceIds.length ? travelTime(transfer) : 'Time to confirm'}</small>}
-              </div>
-              <a href={`#journal-day-${first.number}`} onClick={() => openDay(first.number)}>See Day {first.number}</a>
-            </div>}
-            <div className="journal-chapter">{days.map(renderDay)}</div>
-          </Fragment>;
-        })}
-      </div>
-      {photosByDay.size > 0 && <a className="journal-photo-credits" href="/images/district-collages/credits.html" target="_blank" rel="noreferrer">Destination photo credits</a>}
-      {t.days.length > 1 && <button type="button" className="plan-text journal-expand" onClick={() => setExpanded(allOpen ? [] : t.days.map(day => day.number))}>{allOpen ? 'Collapse all days' : 'Expand all days'}<ChevronDown size={16} aria-hidden="true" /></button>}
+              return <Fragment key={first.number}>
+                {previousStay && <div className="journal-chapter-transfer">
+                  <span className="journal-chapter-transfer-icon"><ArrowDown size={18} aria-hidden="true" /></span>
+                  <div>
+                    <strong>{previousStay.place === stay.place ? `Change of stay in ${stay.place}` : `${previousStay.place} → ${stay.place}`}</strong>
+                    {transfer && <small>{readCitations(transfer.title).text} · {transfer.sourceIds.length ? travelTime(transfer) : 'Time to confirm'}</small>}
+                  </div>
+                  <a href={`#journal-day-${first.number}`} onClick={() => openDay(first.number)}>See Day {first.number}</a>
+                </div>}
+                <div className="journal-chapter">{days.map(renderDay)}</div>
+              </Fragment>;
+            })}
+          </div>
+          {photosByDay.size > 0 && <a className="journal-photo-credits" href="/images/district-collages/credits.html" target="_blank" rel="noreferrer">Destination photo credits</a>}
+          {t.days.length > 1 && <button type="button" className="plan-text journal-expand" onClick={() => setExpanded(allOpen ? [] : t.days.map(day => day.number))}>{allOpen ? 'Collapse all days' : 'Expand all days'}<ChevronDown size={16} aria-hidden="true" /></button>}
         </div>
       </div>
     </section>

@@ -67,7 +67,7 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
 .journal-days-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;padding-bottom:8px;border-bottom:1px solid var(--journal-border)}
 .journal-days-heading h2,.journal-details>h2{font:500 36px/1.15 var(--journal-serif);letter-spacing:-.04em;color:var(--journal-red)}
 .journal-days-heading .plan-text,.journal-expand{font-size:14px}
-.journal-days-heading .plan-text{flex-shrink:0}
+.journal-days-heading .plan-text{flex-shrink:0;color:var(--journal-red)}
 .journal-itinerary-layout{display:grid;grid-template-columns:minmax(0,164px) minmax(0,1fr);align-items:start;gap:clamp(16px,3vw,36px)}
 .journal-agenda{min-width:0}
 .journal-day-nav{display:flex;flex-direction:column;position:sticky;top:calc(var(--journal-sticky-top,0px) + 12px);z-index:3;max-height:calc(100dvh - var(--journal-sticky-top,0px) - 24px);overflow:auto;scrollbar-width:thin;padding:4px}
@@ -146,8 +146,8 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
 .journal-departure strong{font-size:16px}
 .journal-expand{margin-top:4px}
 
-.journal-details{margin-top:29px;padding-top:22px;border-top:1px solid #d4dccc;scroll-margin-top:calc(var(--journal-sticky-top,0px) + 16px)}
-.journal-budget{margin-top:16px;border:1px solid #d8ddce;border-radius:9px}
+.journal-details{margin-top:36px;padding-top:22px;border-top:1px solid var(--journal-border);scroll-margin-top:calc(var(--journal-sticky-top,0px) + 16px)}
+.journal-budget{margin-top:16px;border:1px solid var(--journal-border);border-radius:6px;background:var(--journal-paper)}
 .journal-budget summary{display:flex;align-items:center;gap:12px;padding:13px 17px;cursor:pointer;list-style:none}
 .journal-budget summary::-webkit-details-marker{display:none}
 .journal-budget summary>span{flex:1}
@@ -158,7 +158,7 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
 .journal-budget>div{padding:0 17px 15px 48px;font-size:14px;line-height:1.65;color:#485c49}
 .journal-budget p+p{margin-top:7px}
 .journal-overview{margin-top:21px}
-.journal-overview h3,.journal-notes h3{font-size:18px;line-height:1.35;font-weight:700}
+.journal-overview h3,.journal-notes h3{font:500 23px/1.25 var(--journal-serif);color:var(--journal-red)}
 .journal-overview p{margin-top:6px;font-size:15px;line-height:1.65;color:#485c49;max-width:74ch}
 .journal-notes{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-top:20px}
 .journal-notes ul{padding-left:18px;margin:7px 0 0;font-size:14px;line-height:1.65;color:#485c49}
@@ -175,13 +175,19 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
 @keyframes journal-spin{to{transform:rotate(360deg)}}
 @media(min-width:1500px){.journal-page,.journal-export{max-width:1260px}}
 @media(max-width:900px){.journal-export-layout{grid-template-columns:260px minmax(0,1fr);gap:22px}.journal-export-preview{padding:16px}.journal-export-choices label{padding:13px;gap:9px}.journal-export-actions{gap:10px}}
+@media(max-width:940px){
+ .journal-day-spread:has(>.journal-district-spread){grid-template-columns:minmax(0,1fr);grid-template-areas:"scrapbook" "schedule";gap:14px}
+ .journal-district-spread{width:100%;max-width:325px;justify-self:center}
+}
 @media(max-width:700px){
  .journal-page,.journal-export{padding:20px 20px 45px}
- .journal-cover{padding:12px 14px 13px;border-radius:12px}
- .journal-cover-main{grid-template-columns:minmax(0,1fr);gap:12px}
+ .journal-cover{padding:16px 14px 13px}
+ .journal-cover-main{grid-template-columns:minmax(0,1fr);gap:16px}
+ .journal-cover-copy{padding-inline:0}
+ .journal-cover-photo{min-height:0;aspect-ratio:16/9}
  .journal-cover-map{grid-row:1;min-height:0;height:clamp(158px,44vw,180px)}
- .journal-cover h1{font-size:clamp(29px,7.8vw,39px);margin-top:4px}
- .journal-cover-deck{font-size:14px}
+ .journal-cover h1{font-size:clamp(34px,8.5vw,52px);margin:8px 0 10px}
+ .journal-cover-deck{font-size:17px}
  .journal-cover-copy .eyebrow,.journal-sample-label{font-size:12px}
  .journal-cover-actions{gap:6px;margin-top:11px;padding-top:9px}
  .journal-download{font-size:13px;padding-inline:9px;gap:5px}
@@ -189,16 +195,20 @@ html:has(.planner-app .journal-page){scroll-padding-top:0}
  .journal-action-short{display:inline}
  .journal-facts{font-size:14px;column-gap:12px}
  .journal-facts li+li::before{display:none}
- .journal-itinerary{margin-top:17px}
- .journal-days-heading h2,.journal-details>h2{font-size:24px}
+ .journal-itinerary{margin-top:24px}
+ .journal-days-heading{margin-bottom:7px}
+ .journal-days-heading h2,.journal-details>h2{font-size:27px}
  .journal-days-heading .plan-text{flex-shrink:1;font-size:13px;text-align:right;line-height:1.4}
- .journal-day-nav{gap:6px;margin-bottom:8px}
- .journal-day-nav a{min-width:63px;max-width:135px;padding:6px 9px}
+ .journal-itinerary-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .journal-day-nav{flex-direction:row;gap:6px;top:var(--journal-sticky-top,0px);max-height:none;overflow-x:auto;background:#efeee2;padding:6px 4px 8px;margin:0 -4px}
+ .journal-day-nav a{min-width:66px;max-width:135px;padding:6px 9px;border:1px solid var(--journal-border);border-radius:4px;background:var(--journal-paper)}
+ .journal-day-nav a[aria-current=location]{border-color:#ba9684;box-shadow:none}
+ .journal-day{scroll-margin-top:calc(var(--journal-sticky-top,0px) + 78px)}
  .journal-chapter-transfer{margin-inline:8px;padding-inline:8px;gap:7px;font-size:13px}
  .journal-chapter-transfer-icon{width:29px;height:29px}
  .journal-day-toggle{padding:12px;gap:9px}
  .journal-day-number{font-size:13px;padding:4px 6px;min-height:28px}
- .journal-day-title>strong{font-size:16px}
+ .journal-day-title>strong{font-size:20px}
  .journal-day-toggle:has(>.journal-arrival-art){--journal-arrival-art-width:54px}
  .journal-day:not(.expanded) .journal-day-highlight{-webkit-line-clamp:2}
  .journal-day-body{padding:0 12px 13px}
