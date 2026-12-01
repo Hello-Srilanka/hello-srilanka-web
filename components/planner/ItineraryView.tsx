@@ -1,5 +1,7 @@
 'use client';
 
+import '@fontsource/lora/latin-500.css';
+import '@fontsource/lora/latin-500-italic.css';
 import { Fragment, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -107,9 +109,10 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
     const arrivalPhoto = photosByDay.get(day.number)?.[0];
     const end = readCitations(day.endLocation).text;
     const start = readCitations(day.startLocation).text;
-    const highlights = readCitations(day.highlights);
+    const highlights = readCitations(day.highlights).text;
     const departure = !day.overnight && (t.days.length > 1 || destination === end);
-    const metadata = [date ? dateLabel(date) : '', departure && destination === end && !arrivalPhoto ? '' : destination].filter(Boolean).join(' · ');
+    const arrives = start !== destination && end === destination;
+    const dayTitle = departure ? 'Departure' : arrives ? `Arrive in ${destination}` : destination;
     const stay = day.stay;
     const stayDescription = readCitations(stay?.description ?? '');
     const stayBasis = readCitations(stay?.cost.basis ?? '');
@@ -122,12 +125,11 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
         }}>
           <span className="journal-day-number">Day {day.number}</span>
           <span className="journal-day-title">
-            <strong className="journal-day-highlight">{departure ? 'Departure' : highlights.text || destination}</strong>
-            {metadata && <span>{metadata}</span>}
-            {departure && <span className="journal-day-highlight">{highlights.text}</span>}
+            <strong>{dayTitle}</strong>
+            {date && <span className="journal-day-date">{dateLabel(date)}</span>}
+            {highlights && highlights !== dayTitle && <span className="journal-day-highlight">{highlights}</span>}
           </span>
           <ChevronDown size={20} aria-hidden="true" />
-          {!open && arrivalPhoto && <Image className="journal-arrival-art" src={arrivalPhoto.src} alt="" width={630} height={1120} unoptimized />}
         </button>
       </h3>
       <div id={`day-${day.number}`} className="journal-day-body" hidden={!open}>
@@ -139,17 +141,14 @@ export default function ItineraryView({ itinerary, newTrip }: { itinerary: Itine
           </div>
         </div>
         <div className="journal-day-spread">
-          {open && arrivalPhoto && <figure className="journal-district-spread">
-            <Image src={arrivalPhoto.src} alt="" width={630} height={1120} unoptimized />
-            <figcaption>{arrivalPhoto.district} District scrapbook</figcaption>
-          </figure>}
+          {open && arrivalPhoto && <Image className="journal-district-spread" src={arrivalPhoto.src} alt="" width={630} height={1120} unoptimized />}
           <div className="journal-day-schedule">
             <ol className="journal-timeline">{day.items.map((item, itemIndex) => {
               const Icon = item.kind === 'transport' ? Car : item.period === 'Evening' ? Moon : item.period === 'Afternoon' ? Sunset : Sun;
               const itemTitle = readCitations(item.title);
               const description = readCitations(item.description);
               const basis = readCitations(item.cost.basis);
-              return <li className={`journal-stop ${item.kind}`} key={itemIndex}>
+              return <li className="journal-stop" key={itemIndex}>
                 <span className="journal-stop-icon" aria-hidden="true"><Icon size={17} /></span>
                 <div className="journal-stop-card">
                   <p className="journal-stop-kind">{item.period} · {item.kind === 'transport' ? 'Transport' : 'Activity'}</p>
